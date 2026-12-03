@@ -1,14 +1,9 @@
-
-
 // ==========================================
 // GEO CALCULATOR FINAL
-// SHARED PORTRAIT + LANDSCAPE
-// FINAL ANSWER LOCK + GST + OPERATOR CONTROL
+// PORTRAIT + LANDSCAPE SHARED ENGINE
 // ==========================================
 
-
-// ---------- ELEMENTS ----------
-
+// ELEMENTS
 const expression = document.getElementById("expression");
 const result = document.getElementById("result");
 const normalButtons = document.querySelectorAll("#buttons button");
@@ -17,9 +12,7 @@ const sciExpression = document.getElementById("sci-expression");
 const sciResult = document.getElementById("sci-result");
 const sciButtons = document.querySelectorAll("#sci-buttons button");
 
-
-// ---------- SHARED STATE ----------
-
+// SHARED STATE
 let normalExpression = "";
 let normalCompletedExpression = "";
 let normalFinished = false;
@@ -29,7 +22,7 @@ let inverseMode = false;
 
 
 // ==========================================
-// DISPLAY SYMBOLS
+// DISPLAY FORMAT
 // ==========================================
 
 function formatDisplay(text) {
@@ -39,6 +32,84 @@ function formatDisplay(text) {
         .replace(/-/g, "−");
 }
 
+function formatAnswer(number) {
+    if (Math.abs(number) < 1e-12) number = 0;
+    return Number(number.toPrecision(12)).toString();
+}
+
+
+// ==========================================
+// EXPRESSION TOKENIZER
+// ==========================================
+
+function tokenize(input) {
+
+    const regex =
+        /(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|π|pi|sqrt|asin|acos|atan|sin|cos|tan|log|ln|[a-zA-Z]+|[()+\-*/^%!]/iy;
+
+    const tokens = [];
+    let position = 0;
+
+    while (position < input.length) {
+
+        if (/\s/.test(input[position])) {
+            position++;
+            continue;
+        }
+
+        regex.lastIndex = position;
+
+        const match = regex.exec(input);
+
+        if (!match) {
+            throw new Error("Invalid character");
+        }
+
+        tokens.push(match[0]);
+        position = regex.lastIndex;
+    }
+
+    // IMPLICIT MULTIPLICATION
+    const output = [];
+
+    function endsValue(token) {
+        return (
+            !isNaN(Number(token)) ||
+            /^(π|pi|e)$/i.test(token) ||
+            token === ")" ||
+            token === "!" ||
+            token === "%"
+        );
+    }
+
+    function startsValue(token) {
+        return (
+            !isNaN(Number(token)) ||
+            /^(π|pi|e)$/i.test(token) ||
+            token === "(" ||
+            /^(sin|cos|tan|asin|acos|atan|log|ln|sqrt)$/i.test(token)
+        );
+    }
+
+    for (let i = 0; i < tokens.length; i++) {
+
+        const current = tokens[i];
+        const previous = output[output.length - 1];
+
+        if (
+            previous &&
+            endsValue(previous) &&
+            startsValue(current)
+        ) {
+            output.push("*");
+        }
+
+        output.push(current);
+    }
+
+    return output;
+}
+
 
 // ==========================================
 // CALCULATOR ENGINE
@@ -46,11 +117,11 @@ function formatDisplay(text) {
 
 function calculate(input, mode = "DEG") {
 
-    let tokens = input.match(
-        /(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|π|pi|sqrt|asin|acos|atan|sin|cos|tan|log|ln|[a-zA-Z]+|[()+\-*/^%!]/gi
-    );
+    const tokens = tokenize(input);
 
-    if (!tokens) throw new Error("Invalid expression");
+    if (!tokens.length) {
+        throw new Error("Empty expression");
+    }
 
     let position = 0;
 
@@ -70,9 +141,10 @@ function calculate(input, mode = "DEG") {
         return false;
     }
 
+    // PRIMARY
     function primary() {
 
-        let token = take();
+        const token = take();
 
         if (token === undefined) {
             throw new Error("Incomplete expression");
@@ -88,14 +160,6 @@ function calculate(input, mode = "DEG") {
                 throw new Error("Missing bracket");
             }
 
-        } else if (token === "+") {
-
-            value = primary();
-
-        } else if (token === "-") {
-
-            value = -primary();
-
         } else if (!isNaN(Number(token))) {
 
             value = Number(token);
@@ -110,7 +174,8 @@ function calculate(input, mode = "DEG") {
 
         } else if (/^(sin|cos|tan|asin|acos|atan|log|ln|sqrt)$/i.test(token)) {
 
-            let functionName = token.toLowerCase();
+            const name = token.toLowerCase();
+
             let argument;
 
             if (match("(")) {
@@ -123,27 +188,33 @@ function calculate(input, mode = "DEG") {
 
             } else {
 
-                argument = primary();
+                argument = unary();
 
             }
 
-            switch (functionName) {
+            switch (name) {
 
                 case "sin":
                     value = Math.sin(
-                        mode === "DEG" ? argument * Math.PI / 180 : argument
+                        mode === "DEG"
+                            ? argument * Math.PI / 180
+                            : argument
                     );
                     break;
 
                 case "cos":
                     value = Math.cos(
-                        mode === "DEG" ? argument * Math.PI / 180 : argument
+                        mode === "DEG"
+                            ? argument * Math.PI / 180
+                            : argument
                     );
                     break;
 
                 case "tan":
                     value = Math.tan(
-                        mode === "DEG" ? argument * Math.PI / 180 : argument
+                        mode === "DEG"
+                            ? argument * Math.PI / 180
+                            : argument
                     );
                     break;
 
@@ -178,75 +249,107 @@ function calculate(input, mode = "DEG") {
         } else {
 
             throw new Error("Invalid value");
-
-        }
-
-        while (match("!")) {
-
-            if (value < 0 || !Number.isInteger(value) || value > 170) {
-                throw new Error("Invalid factorial");
-            }
-
-            let factorial = 1;
-
-            for (let i = 2; i <= value; i++) {
-                factorial *= i;
-            }
-
-            value = factorial;
-        }
-
-        while (match("%")) {
-            value /= 100;
         }
 
         return value;
     }
 
-    function power() {
+    // FACTORIAL AND PERCENT
+    function postfix() {
 
         let value = primary();
 
-        if (match("^")) {
-            value = Math.pow(value, power());
+        while (peek() === "!" || peek() === "%") {
+
+            const operator = take();
+
+            if (operator === "!") {
+
+                if (
+                    value < 0 ||
+                    !Number.isInteger(value) ||
+                    value > 170
+                ) {
+                    throw new Error("Invalid factorial");
+                }
+
+                let factorial = 1;
+
+                for (let i = 2; i <= value; i++) {
+                    factorial *= i;
+                }
+
+                value = factorial;
+
+            } else {
+
+                value /= 100;
+            }
         }
 
         return value;
     }
 
+    // POWER
+    function power() {
+
+        let value = postfix();
+
+        if (match("^")) {
+            value = Math.pow(value, unary());
+        }
+
+        return value;
+    }
+
+    // UNARY
+    function unary() {
+
+        if (match("+")) return unary();
+        if (match("-")) return -unary();
+
+        return power();
+    }
+
+    // MULTIPLICATION / DIVISION
     function multiplyDivide() {
 
-        let value = power();
+        let value = unary();
 
         while (peek() === "*" || peek() === "/") {
 
-            let operator = take();
-            let next = power();
+            const operator = take();
+            const next = unary();
 
-            value = operator === "*" ? value * next : value / next;
+            value = operator === "*"
+                ? value * next
+                : value / next;
         }
 
         return value;
     }
 
+    // ADDITION / SUBTRACTION
     function addSub() {
 
         let value = multiplyDivide();
 
         while (peek() === "+" || peek() === "-") {
 
-            let operator = take();
-            let next = multiplyDivide();
+            const operator = take();
+            const next = multiplyDivide();
 
-            value = operator === "+" ? value + next : value - next;
+            value = operator === "+"
+                ? value + next
+                : value - next;
         }
 
         return value;
     }
 
-    let answer = addSub();
+    const answer = addSub();
 
-    if (position < tokens.length) {
+    if (position !== tokens.length) {
         throw new Error("Invalid expression");
     }
 
@@ -259,19 +362,7 @@ function calculate(input, mode = "DEG") {
 
 
 // ==========================================
-// ANSWER FORMAT
-// ==========================================
-
-function formatAnswer(number) {
-
-    if (Math.abs(number) < 1e-12) number = 0;
-
-    return Number(number.toPrecision(12)).toString();
-}
-
-
-// ==========================================
-// OPERATOR CHECK
+// EXPRESSION CHECKS
 // ==========================================
 
 function hasBinaryOperator(text) {
@@ -284,15 +375,10 @@ function hasBinaryOperator(text) {
 
         const previous = text[i - 1];
 
-        // Unary plus/minus
         if (
             i === 0 ||
             previous === "(" ||
-            previous === "+" ||
-            previous === "-" ||
-            previous === "*" ||
-            previous === "/" ||
-            previous === "^"
+            "+-*/^".includes(previous)
         ) {
             continue;
         }
@@ -304,33 +390,24 @@ function hasBinaryOperator(text) {
 }
 
 function endsWithOperator(text) {
-
     return /[+*/^]$/.test(text) ||
         (text.endsWith("-") && text.length > 1);
 }
 
-
-// ==========================================
-// SHARED DISPLAY STATE
-// ==========================================
-
 function getDisplayState() {
 
-    if (normalFinished) {
-        return "finished";
-    }
-
-    if (!normalExpression) {
-        return "empty";
-    }
+    if (normalFinished) return "finished";
+    if (!normalExpression) return "empty";
 
     try {
 
         calculate(normalExpression, angleMode);
 
-        return endsWithOperator(normalExpression)
-            ? "single"
-            : (hasBinaryOperator(normalExpression) ? "live" : "single");
+        if (endsWithOperator(normalExpression)) return "single";
+
+        return hasBinaryOperator(normalExpression)
+            ? "live"
+            : "single";
 
     } catch {
 
@@ -349,8 +426,11 @@ function showNormal() {
 
     if (state === "finished") {
 
-        expression.textContent = formatDisplay(normalCompletedExpression);
-        result.textContent = formatDisplay(normalExpression);
+        expression.textContent =
+            formatDisplay(normalCompletedExpression);
+
+        result.textContent =
+            formatDisplay(normalExpression);
 
         expression.style.fontSize = "26px";
         expression.style.color = "#999999";
@@ -365,9 +445,10 @@ function showNormal() {
     if (state === "empty" || state === "single") {
 
         expression.textContent = "";
-        result.textContent = formatDisplay(normalExpression || "0");
 
-        expression.style.fontSize = "26px";
+        result.textContent =
+            formatDisplay(normalExpression || "0");
+
         result.style.fontSize = "58px";
         result.style.fontWeight = "400";
         result.style.color = "#ffffff";
@@ -377,7 +458,7 @@ function showNormal() {
 
     try {
 
-        let answer = calculate(normalExpression, angleMode);
+        const answer = calculate(normalExpression, angleMode);
 
         expression.textContent = formatDisplay(normalExpression);
         result.textContent = formatAnswer(answer);
@@ -393,9 +474,6 @@ function showNormal() {
 
         expression.textContent = "";
         result.textContent = formatDisplay(normalExpression);
-
-        result.style.fontSize = "58px";
-        result.style.color = "#ffffff";
     }
 }
 
@@ -410,10 +488,12 @@ function showScientific() {
 
     if (state === "finished") {
 
-        sciExpression.textContent = formatDisplay(normalCompletedExpression);
-        sciResult.textContent = formatDisplay(normalExpression);
+        sciExpression.textContent =
+            formatDisplay(normalCompletedExpression);
 
-        sciExpression.style.fontSize = "26px";
+        sciResult.textContent =
+            formatDisplay(normalExpression);
+
         sciExpression.style.color = "#999999";
 
         sciResult.style.fontSize = "42px";
@@ -426,9 +506,10 @@ function showScientific() {
     if (state === "empty" || state === "single") {
 
         sciExpression.textContent = "";
-        sciResult.textContent = formatDisplay(normalExpression || "0");
 
-        sciExpression.style.fontSize = "24px";
+        sciResult.textContent =
+            formatDisplay(normalExpression || "0");
+
         sciResult.style.fontSize = "48px";
         sciResult.style.fontWeight = "400";
         sciResult.style.color = "#ffffff";
@@ -438,12 +519,11 @@ function showScientific() {
 
     try {
 
-        let answer = calculate(normalExpression, angleMode);
+        const answer = calculate(normalExpression, angleMode);
 
         sciExpression.textContent = formatDisplay(normalExpression);
         sciResult.textContent = formatAnswer(answer);
 
-        sciExpression.style.fontSize = "28px";
         sciExpression.style.color = "#ffffff";
 
         sciResult.style.fontSize = "30px";
@@ -454,15 +534,12 @@ function showScientific() {
 
         sciExpression.textContent = "";
         sciResult.textContent = formatDisplay(normalExpression);
-
-        sciResult.style.fontSize = "48px";
-        sciResult.style.color = "#ffffff";
     }
 }
 
 
 // ==========================================
-// REFRESH BOTH DISPLAYS
+// REFRESH
 // ==========================================
 
 function refreshDisplays() {
@@ -472,36 +549,41 @@ function refreshDisplays() {
 
 
 // ==========================================
-// SHARED NUMBER INPUT
+// CLEAR
+// ==========================================
+
+function clearCalculator() {
+
+    normalExpression = "";
+    normalCompletedExpression = "";
+    normalFinished = false;
+    inverseMode = false;
+
+    refreshDisplays();
+}
+
+
+// ==========================================
+// NUMBER AND OPERATOR INPUT
 // ==========================================
 
 function addNormalInput(value) {
 
     if (normalFinished) {
 
-        if (/^[0-9.]$/.test(value) || value === "00") {
-
+        if (
+            /^[0-9.]$/.test(value) ||
+            value === "00"
+        ) {
             normalExpression = "";
-            normalCompletedExpression = "";
-
         }
 
+        normalCompletedExpression = "";
         normalFinished = false;
     }
 
-    // IGNORE ZERO AT EMPTY START
-
-    if (
-        normalExpression === "" &&
-        (value === "0" || value === "00")
-    ) {
-        refreshDisplays();
-        return;
-    }
-
-    // EMPTY START: ONLY MINUS, PERCENT OR NUMBER
-
-    if (normalExpression === "") {
+    // EMPTY START
+    if (!normalExpression) {
 
         if (value === "-") {
             normalExpression = "-";
@@ -511,6 +593,8 @@ function addNormalInput(value) {
             normalExpression = "0.";
         } else if (/^[0-9]$/.test(value)) {
             normalExpression = value;
+        } else if (value === "00") {
+            return;
         } else {
             refreshDisplays();
             return;
@@ -520,26 +604,20 @@ function addNormalInput(value) {
         return;
     }
 
-    // PERCENT WAS PRESSED FIRST, THEN NUMBER
-
+    // PERCENT FIRST
     if (normalExpression === "%" && /^[0-9.]$/.test(value)) {
-
         normalExpression = value + "%";
-
         refreshDisplays();
         return;
     }
 
     if (normalExpression === "%" && value === "00") {
-
         normalExpression = "0%";
-
         refreshDisplays();
         return;
     }
 
-    // MINUS AT START: ALLOW NUMBER AFTER IT
-
+    // MINUS FIRST
     if (normalExpression === "-") {
 
         if (/^[0-9]$/.test(value)) {
@@ -549,7 +627,6 @@ function addNormalInput(value) {
         } else if (value === ".") {
             normalExpression += "0.";
         } else {
-            refreshDisplays();
             return;
         }
 
@@ -557,13 +634,132 @@ function addNormalInput(value) {
         return;
     }
 
-    // BLOCK INVALID OPERATORS AT START OF EXPRESSION
+    const last = normalExpression.slice(-1);
 
-    if (
-        ["+", "*", "/", "^"].includes(value) &&
-        normalExpression === ""
-    ) {
+    // DECIMAL CONTROL
+    if (value === ".") {
+
+        const currentNumber =
+            normalExpression.match(/[0-9.]+$/);
+
+        if (currentNumber && currentNumber[0].includes(".")) {
+            return;
+        }
+
+        if (/[0-9]$/.test(normalExpression)) {
+            normalExpression += ".";
+        } else if (/[+*/^(]$/.test(normalExpression) || last === "-") {
+            normalExpression += "0.";
+        }
+
         refreshDisplays();
+        return;
+    }
+
+    // NUMBER AFTER CLOSING BRACKET
+    if (/^[0-9]$/.test(value) && last === ")") {
+        normalExpression += "*" + value;
+        refreshDisplays();
+        return;
+    }
+
+    // DOUBLE ZERO
+    if (value === "00") {
+
+        if (/[0-9.]$/.test(normalExpression)) {
+            normalExpression += "00";
+        } else if (last === ")") {
+            normalExpression += "*00";
+        }
+
+        refreshDisplays();
+        return;
+    }
+
+    // PERCENT
+    if (value === "%") {
+
+        if (/[0-9)!πe]$/i.test(normalExpression)) {
+            if (!normalExpression.endsWith("%")) {
+                normalExpression += "%";
+            }
+        }
+
+        refreshDisplays();
+        return;
+    }
+
+    // OPERATOR CONTROL
+    if (["+", "*", "/", "^", "-"].includes(value)) {
+
+        if (last === "(") {
+            if (value === "-") normalExpression += "-";
+            refreshDisplays();
+            return;
+        }
+
+        if (/[+*/^]$/.test(normalExpression)) {
+
+            if (value === "-") {
+                normalExpression += "-";
+            }
+
+            refreshDisplays();
+            return;
+        }
+
+        if (last === "-") {
+            refreshDisplays();
+            return;
+        }
+
+        if (/[0-9)!%πe]$/i.test(normalExpression)) {
+            normalExpression += value;
+        }
+
+        refreshDisplays();
+        return;
+    }
+
+    // NORMAL DIGITS
+    if (/^[0-9]$/.test(value)) {
+        normalExpression += value;
+    }
+
+    refreshDisplays();
+}
+
+
+// ==========================================
+// SCIENTIFIC TEXT INPUT
+// ==========================================
+
+function addScientificText(value) {
+
+    if (normalFinished) {
+
+        normalExpression = "";
+        normalCompletedExpression = "";
+        normalFinished = false;
+    }
+
+    const last = normalExpression.slice(-1);
+
+    // AUTO MULTIPLICATION
+    if (
+        (value === "π" ||
+         value === "e" ||
+         value.includes("(")) &&
+        /[0-9.)πe]$/i.test(last)
+    ) {
+        normalExpression += "*";
+    }
+
+    // FACTORIAL ONLY AFTER A VALUE
+    if (
+        value === "!" &&
+        !/[0-9)!πe]$/i.test(normalExpression)
+    ) {
         return;
     }
 
@@ -574,33 +770,27 @@ function addNormalInput(value) {
 
 
 // ==========================================
-// FINAL EQUALS FUNCTION
+// EQUALS
 // ==========================================
 
 function finishCalculation() {
 
     if (!normalExpression.trim()) {
-        refreshDisplays();
         return;
     }
 
     if (normalFinished) {
-        refreshDisplays();
         return;
     }
 
-    // SINGLE NUMBER: KEEP NORMAL DISPLAY
-
-    if (
-        /^-?(?:\d+\.?\d*|\.\d+)$/.test(normalExpression)
-    ) {
-        refreshDisplays();
+    // SINGLE NUMBER
+    if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(normalExpression)) {
         return;
     }
 
     try {
 
-        let answer = calculate(normalExpression, angleMode);
+        const answer = calculate(normalExpression, angleMode);
 
         normalCompletedExpression = normalExpression;
         normalExpression = formatAnswer(answer);
@@ -608,7 +798,6 @@ function finishCalculation() {
 
     } catch {
 
-        refreshDisplays();
         return;
     }
 
@@ -617,7 +806,42 @@ function finishCalculation() {
 
 
 // ==========================================
-// NORMAL CALCULATOR BUTTONS
+// GST
+// ==========================================
+
+function applyGST(id) {
+
+    if (!normalExpression.trim() || normalExpression === "-") {
+        return;
+    }
+
+    let amount;
+
+    try {
+        amount = calculate(normalExpression, angleMode);
+    } catch {
+        return;
+    }
+
+    const rate = id.includes("18") ? 18 : 9;
+    const isPlus = id.endsWith("plus");
+
+    amount = isPlus
+        ? amount * (1 + rate / 100)
+        : amount * (1 - rate / 100);
+
+    normalCompletedExpression =
+        (isPlus ? "+" : "−") + rate + "%";
+
+    normalExpression = formatAnswer(amount);
+    normalFinished = true;
+
+    refreshDisplays();
+}
+
+
+// ==========================================
+// PORTRAIT BUTTONS
 // ==========================================
 
 normalButtons.forEach(button => {
@@ -628,18 +852,17 @@ normalButtons.forEach(button => {
         const value = button.dataset.value;
 
         if (id === "clear") {
-
-            normalExpression = "";
-            normalCompletedExpression = "";
-            normalFinished = false;
-
-            refreshDisplays();
+            clearCalculator();
             return;
         }
 
         if (id === "delete") {
 
-            normalFinished = false;
+            if (normalFinished) {
+                normalFinished = false;
+                normalCompletedExpression = "";
+            }
+
             normalExpression = normalExpression.slice(0, -1);
 
             refreshDisplays();
@@ -647,19 +870,16 @@ normalButtons.forEach(button => {
         }
 
         if (id === "percent") {
-
             addNormalInput("%");
             return;
         }
 
         if (id === "equals") {
-
             finishCalculation();
             return;
         }
 
         if (id.startsWith("gst")) {
-
             applyGST(id);
             return;
         }
@@ -667,62 +887,12 @@ normalButtons.forEach(button => {
         if (value !== undefined) {
             addNormalInput(value);
         }
-
     });
-
 });
 
 
 // ==========================================
-// GST CALCULATION
-// ==========================================
-
-function applyGST(id) {
-
-    if (!normalExpression.trim() || normalExpression === "-") {
-        refreshDisplays();
-        return;
-    }
-
-    let amount;
-
-    try {
-
-        amount = calculate(normalExpression, angleMode);
-
-    } catch {
-
-        refreshDisplays();
-        return;
-    }
-
-    if (!Number.isFinite(amount)) {
-        refreshDisplays();
-        return;
-    }
-
-    let rate = id.includes("18") ? 18 : 9;
-
-    let isPlus = id.endsWith("plus");
-
-    if (isPlus) {
-        amount = amount * (1 + rate / 100);
-    } else {
-        amount = amount * (1 - rate / 100);
-    }
-
-    normalCompletedExpression = (isPlus ? "+" : "−") + rate + "%";
-
-    normalExpression = formatAnswer(amount);
-
-    normalFinished = true;
-
-    refreshDisplays();
-}
-
-
-// ==========================================
-// SCIENTIFIC BUTTONS
+// LANDSCAPE SCIENTIFIC BUTTONS
 // ==========================================
 
 sciButtons.forEach(button => {
@@ -731,24 +901,20 @@ sciButtons.forEach(button => {
 
         let value = button.textContent.trim();
 
-        // AC
-
+        // CLEAR
         if (value === "AC") {
-
-            normalExpression = "";
-            normalCompletedExpression = "";
-            normalFinished = false;
-            inverseMode = false;
-
-            refreshDisplays();
+            clearCalculator();
             return;
         }
 
         // DELETE
-
         if (value === "DEL") {
 
-            normalFinished = false;
+            if (normalFinished) {
+                normalFinished = false;
+                normalCompletedExpression = "";
+            }
+
             normalExpression = normalExpression.slice(0, -1);
 
             refreshDisplays();
@@ -756,172 +922,16 @@ sciButtons.forEach(button => {
         }
 
         // ANGLE MODE
-
         if (value === "rad") {
-
             angleMode = "RAD";
             refreshDisplays();
             return;
         }
 
         if (value === "deg") {
-
             angleMode = "DEG";
             refreshDisplays();
             return;
         }
 
-        // INVERSE
-
-        if (value === "inv") {
-
-            inverseMode = !inverseMode;
-            button.style.color = inverseMode ? "#ff9f32" : "#ffffff";
-
-            return;
-        }
-
-        // EQUALS
-
-        if (value === "=") {
-
-            finishCalculation();
-            return;
-        }
-
-        // PERCENT
-
-        if (value === "%") {
-
-            addNormalInput("%");
-            return;
-        }
-
-        // FUNCTIONS
-
-        const functions = {
-
-            "sin": inverseMode ? "asin(" : "sin(",
-            "cos": inverseMode ? "acos(" : "cos(",
-            "tan": inverseMode ? "atan(" : "tan(",
-            "log": "log(",
-            "ln": "ln(",
-            "√": "sqrt("
-
-        };
-
-        if (functions[value]) {
-
-            addScientificText(functions[value]);
-            return;
-        }
-
-        // CONSTANTS
-
-        if (value === "π" || value === "e") {
-
-            addScientificText(value);
-            return;
-        }
-
-        // FACTORIAL
-
-        if (value === "!") {
-
-            addScientificText("!");
-            return;
-        }
-
-        // POWER
-
-        if (value === "^") {
-
-            addNormalInput("^");
-            return;
-        }
-
-        // OPERATORS
-
-        const symbols = {
-
-            "×": "*",
-            "÷": "/",
-            "−": "-"
-
-        };
-
-        if (symbols[value]) {
-            value = symbols[value];
-        }
-
-        if (
-            /^[0-9.]$/.test(value) ||
-            value === "00" ||
-            ["+", "-", "*", "/", "(", ")"].includes(value)
-        ) {
-
-            addNormalInput(value);
-        }
-
-    });
-
-});
-
-
-// ==========================================
-// SCIENTIFIC FUNCTION INPUT
-// ==========================================
-
-function addScientificText(value) {
-
-    if (normalFinished) {
-
-        if (/^[0-9.]$/.test(value) || value === "00") {
-
-            normalExpression = "";
-            normalCompletedExpression = "";
-
-        }
-
-        normalFinished = false;
-    }
-
-    // PREVENT OPERATOR / FACTORIAL AT EMPTY START
-
-    if (!normalExpression && (value === "!" || value === "^")) {
-        refreshDisplays();
-        return;
-    }
-
-    // AUTOMATIC MULTIPLICATION
-
-    const last = normalExpression.slice(-1);
-
-    if (
-        (value === "π" || value === "e" || value.includes("(")) &&
-        /[0-9.)πe]$/i.test(last)
-    ) {
-
-        normalExpression += "*";
-    }
-
-    normalExpression += value;
-
-    refreshDisplays();
-}
-
-
-// ==========================================
-// INITIAL DISPLAY
-// ==========================================
-
-refreshDisplays();
-
-
-// ==========================================
-// ORIENTATION CHANGE
-// ==========================================
-
-window.addEventListener("resize", refreshDisplays);
-
-window.addEventListener("orientationchange", refreshDisplays);
+        // INVERSE M

@@ -1,8 +1,12 @@
+/* UNIVERSAL SETTINGS */
+
 * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
 }
+
+/* BODY SETTINGS */
 
 html,
 body {
@@ -34,6 +38,8 @@ body {
     padding: 8px;
     gap: 8px;
 }
+
+/* MAIN DISPLAY */
 
 #display {
     width: 100%;
@@ -71,6 +77,8 @@ body {
     white-space: nowrap;
 }
 
+/* PORTRAIT BUTTON GRID */
+
 #buttons {
     flex: 1;
     min-height: 0;
@@ -79,6 +87,8 @@ body {
     grid-template-rows: repeat(6, minmax(0, 1fr));
     gap: 10px;
 }
+
+/* COMMON BUTTON STYLE */
 
 button {
     width: 100%;
@@ -102,9 +112,13 @@ button:active {
     filter: brightness(1.2);
 }
 
+/* SPECIAL BUTTONS */
+
 .special {
     font-weight: bold;
 }
+
+/* GST BUTTONS */
 
 .gst-btn {
     background: #287fb8;
@@ -113,6 +127,8 @@ button:active {
     font-weight: bold;
 }
 
+/* EQUAL BUTTON */
+
 #equals {
     background: #ff9f36;
     border-radius: 50%;
@@ -120,7 +136,14 @@ button:active {
     font-weight: bold;
 }
 
-/* SCIENTIFIC CALCULATOR - HIDDEN IN PORTRAIT */
+/* PORTRAIT NUMBER AND OPERATOR TEXT */
+
+#buttons button:not(.gst-btn):not(#equals) {
+    font-size: clamp(24px, 7vw, 30px);
+    font-weight: 700;
+}
+
+/* SCIENTIFIC CALCULATOR HIDDEN IN PORTRAIT */
 
 #scientific-calculator {
     display: none;
@@ -130,9 +153,13 @@ button:active {
 
 @media screen and (orientation: landscape) {
 
+    /* Hide Normal Calculator */
+
     .calculator {
         display: none;
     }
+
+    /* Show Scientific Calculator */
 
     #scientific-calculator {
         width: 100%;
@@ -147,47 +174,47 @@ button:active {
     /* SCIENTIFIC DISPLAY */
 
     #sci-display {
-    width: 100%;
-    height: 32%;
-    flex: 0 0 32%;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: flex-end;
-    padding: 8px 15px 16px;
-    gap: 5px;
-    overflow: hidden;
-}
+        width: 100%;
+        height: 28%;
+        flex: 0 0 28%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: flex-end;
+        padding: 5px 18px 10px;
+        gap: 2px;
+        overflow: hidden;
+    }
 
-#sci-expression {
-    width: 100%;
-    min-height: 0;
-    text-align: right;
-    font-size: clamp(18px, 3.5vw, 28px);
-    line-height: 1.3;
-    font-weight: 400;
-    color: #ffffff;
-    overflow: hidden;
-    white-space: nowrap;
-}
+    #sci-expression {
+        width: 100%;
+        min-height: 0;
+        text-align: right;
+        font-size: clamp(18px, 3vw, 26px);
+        line-height: 1.4;
+        font-weight: 400;
+        color: #ffffff;
+        overflow: hidden;
+        white-space: nowrap;
+    }
 
-#sci-result {
-    width: 100%;
-    min-height: 0;
-    text-align: right;
-    font-size: clamp(30px, 5vw, 48px);
-    line-height: 1.3;
-    font-weight: 700;
-    color: #ffffff;
-    overflow: hidden;
-    white-space: nowrap;
-}
+    #sci-result {
+        width: 100%;
+        min-height: 0;
+        text-align: right;
+        font-size: clamp(30px, 4.5vw, 44px);
+        line-height: 1.3;
+        font-weight: 700;
+        color: #ffffff;
+        overflow: hidden;
+        white-space: nowrap;
+    }
 
-    /* SCIENTIFIC BUTTONS */
+    /* SCIENTIFIC BUTTON GRID */
 
     #sci-buttons {
-        flex: 1;
+        flex: 1 1 0;
         min-height: 0;
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -195,68 +222,23 @@ button:active {
         gap: 7px;
     }
 
+    /* SCIENTIFIC BUTTON STYLE */
+
     #sci-buttons button {
         width: 100%;
         height: 100%;
         min-width: 0;
         min-height: 0;
         border-radius: 35px;
-        font-size: clamp(15px, 2.5vw, 25px);
+        font-size: clamp(18px, 2.8vw, 28px);
+        font-weight: 600;
         background: linear-gradient(145deg, #414246, #242528);
     }
+
+    /* SCIENTIFIC EQUAL BUTTON */
 
     #sci-buttons button:last-child {
         background: #ff9f36;
     }
-}
-/* LANDSCAPE DISPLAY FIX */
-@media screen and (orientation: landscape) {
 
-    #scientific-calculator {
-        display: flex !important;
-        flex-direction: column !important;
-        height: 100dvh !important;
-        overflow: hidden !important;
-    }
-
-    #sci-display {
-        height: 28% !important;
-        flex: 0 0 28% !important;
-        min-height: 0 !important;
-        padding: 5px 18px 10px !important;
-        gap: 2px !important;
-        justify-content: flex-end !important;
-        overflow: hidden !important;
-    }
-
-    #sci-expression {
-        font-size: clamp(18px, 3vw, 26px) !important;
-        line-height: 1.4 !important;
-        min-height: 0 !important;
-    }
-
-    #sci-result {
-        font-size: clamp(30px, 4.5vw, 44px) !important;
-        line-height: 1.3 !important;
-        min-height: 0 !important;
-    }
-
-    #sci-buttons {
-        flex: 1 1 0 !important;
-        min-height: 0 !important;
-    }
-}
-
-/* NUMBER AND OPERATOR TEXT SIZE ONLY */
-
-/* Portrait */
-#buttons button:not(.gst-btn):not(#equals) {
-    font-size: clamp(24px, 7vw, 30px) !important;
-    font-weight: 700 !important;
-}
-
-/* Landscape */
-#sci-buttons button {
-    font-size: clamp(18px, 2.8vw, 28px) !important;
-    font-weight: 600 !important;
 }

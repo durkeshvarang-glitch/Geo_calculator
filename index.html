@@ -1,33 +1,56 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>GEO Calculator</title>
+
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#171719">
+
+    <meta name="theme-color" content="#171719">
 </head>
 
 <body>
 
+    <!-- Normal Calculator -->
     <div class="calculator">
 
+        <!-- Main Display -->
         <div id="display">
-    <div id="expression"></div>
-    <div id="result">0</div>
-</div>
+            <div id="expression"></div>
+            <div id="result">0</div>
+        </div>
 
+        <!-- Main Calculator Buttons -->
         <div id="buttons">
-   <button class="gst-btn" id="gst18plus">GST<br>18% +</button>
-<button class="gst-btn" id="gst18minus">GST<br>18% -</button>
-<button class="gst-btn" id="gst9plus">GST<br>9% +</button>
-<button class="gst-btn" id="gst9minus">GST<br>9% -</button>
+
+            <!-- GST Buttons -->
+            <button class="gst-btn" id="gst18plus">
+                GST<br>18% +
+            </button>
+
+            <button class="gst-btn" id="gst18minus">
+                GST<br>18% -
+            </button>
+
+            <button class="gst-btn" id="gst9plus">
+                GST<br>9% +
+            </button>
+
+            <button class="gst-btn" id="gst9minus">
+                GST<br>9% -
+            </button>
+
+            <!-- Special Buttons -->
             <button id="clear" class="special">AC</button>
             <button id="percent" class="special">%</button>
             <button id="delete" class="special">DEL</button>
             <button class="operator" data-value="/">÷</button>
+
+            <!-- Number Buttons -->
             <button data-value="7">7</button>
             <button data-value="8">8</button>
             <button data-value="9">9</button>
@@ -47,72 +70,94 @@
             <button data-value="0">0</button>
             <button data-value=".">.</button>
             <button id="equals">=</button>
+
         </div>
 
     </div>
+
+
+    <!-- Scientific Calculator -->
     <div id="scientific-calculator">
 
-    <div id="sci-display">
-        <div id="sci-expression"></div>
-        <div id="sci-result">0</div>
+        <!-- Scientific Display -->
+        <div id="sci-display">
+            <div id="sci-expression"></div>
+            <div id="sci-result">0</div>
+        </div>
+
+        <!-- Scientific Buttons -->
+        <div id="sci-buttons">
+
+            <button>sin</button>
+            <button>rad</button>
+            <button>deg</button>
+            <button>AC</button>
+            <button>%</button>
+            <button>DEL</button>
+            <button>÷</button>
+
+            <button>cos</button>
+            <button>tan</button>
+            <button>inv</button>
+            <button>7</button>
+            <button>8</button>
+            <button>9</button>
+            <button>×</button>
+
+            <button>log</button>
+            <button>ln</button>
+            <button>!</button>
+            <button>4</button>
+            <button>5</button>
+            <button>6</button>
+            <button>−</button>
+
+            <button>π</button>
+            <button>e</button>
+            <button>^</button>
+            <button>1</button>
+            <button>2</button>
+            <button>3</button>
+            <button>+</button>
+
+            <button>√</button>
+            <button>(</button>
+            <button>)</button>
+            <button>00</button>
+            <button>0</button>
+            <button>.</button>
+            <button>=</button>
+
+        </div>
+
     </div>
 
-    <div id="sci-buttons">
 
-        <button>sin</button>
-        <button>rad</button>
-        <button>deg</button>
-        <button>AC</button>
-        <button>%</button>
-        <button>DEL</button>
-        <button>÷</button>
-
-        <button>cos</button>
-        <button>tan</button>
-        <button>inv</button>
-        <button>7</button>
-        <button>8</button>
-        <button>9</button>
-        <button>×</button>
-
-        <button>log</button>
-        <button>ln</button>
-        <button>!</button>
-        <button>4</button>
-        <button>5</button>
-        <button>6</button>
-        <button>−</button>
-
-        <button>π</button>
-        <button>e</button>
-        <button>^</button>
-        <button>1</button>
-        <button>2</button>
-        <button>3</button>
-        <button>+</button>
-
-        <button>√</button>
-        <button>(</button>
-        <button>)</button>
-        <button>00</button>
-        <button>0</button>
-        <button>.</button>
-        <button>=</button>
-
-
-</div>
-
+    <!-- Calculator JavaScript -->
     <script src="app.js"></script>
 
-<script>
-if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js")
-            .then(() => console.log("GEO Calculator Ready"))
-            .catch(error => console.log("Service Worker Error:", error));
-    });
-}
-</script>
+
+    <!-- Service Worker Registration -->
+    <script>
+        if ("serviceWorker" in navigator) {
+
+            window.addEventListener("load", () => {
+
+                navigator.serviceWorker.register("./service-worker.js")
+
+                    .then(() => {
+                        console.log("GEO Calculator Ready");
+                    })
+
+                    .catch(error => {
+                        console.log("Service Worker Error:", error);
+                    });
+
+            });
+
+        }
+    </script>
 
 </body>
+
 </html>
