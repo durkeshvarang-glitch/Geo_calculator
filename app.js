@@ -507,14 +507,16 @@ function applyGST(id) {
     refreshDisplays();
 }
 
+
 // ---------- PORTRAIT BUTTON EVENTS ----------
 normalButtons.forEach(button => {
-    button.addEventListener("click", () => {
+    button.addEventListener("pointerup", (event) => {
+        event.preventDefault();
+
         const id = button.id;
         const value = button.dataset.value;
 
         if (id === "clear") return clearCalculator();
-
         if (id === "delete") {
             if (normalFinished) {
                 normalFinished = false;
@@ -523,7 +525,6 @@ normalButtons.forEach(button => {
             normalExpression = normalExpression.slice(0, -1);
             return refreshDisplays();
         }
-
         if (id === "percent") return addNormalInput("%");
         if (id === "equals") return finishCalculation();
         if (id.startsWith("gst")) return applyGST(id);
@@ -606,7 +607,10 @@ function scientificButtonAction(button) {
 }
 
 sciButtons.forEach(button => {
-    button.addEventListener("click", () => scientificButtonAction(button));
+    button.addEventListener("pointerup", (event) => {
+        event.preventDefault();
+        scientificButtonAction(button);
+    });
 });
 
 // ---------- INITIAL DISPLAY ----------
